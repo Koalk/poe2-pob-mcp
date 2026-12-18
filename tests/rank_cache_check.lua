@@ -26,7 +26,7 @@ GetTime = function() return 0 end
 local h = {
 	Defer = function(fn, timeoutMs) return { fn = fn, timeoutMs = timeoutMs or 0 } end,
 	Fail = function(code, message) error({ code = code, message = message }, 0) end,
-	log = function() end, bridge = { construct = function(_, raw) return newItem(raw) end },
+	log = function() end, bridge = {}, construct = function(_, raw) return newItem(raw) end,
 	strip = function(s) return s end,
 	isFinite = function(v) return type(v) == "number" and v == v and v ~= math.huge and v ~= -math.huge end,
 	currentBuild = function() return build end,
