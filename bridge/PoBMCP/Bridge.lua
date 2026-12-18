@@ -359,6 +359,7 @@ function M.Install(dir)
 		origOnFrame(self)
 		if not serverStarted and self.main then
 			serverStarted = true
+			log("PoB %s %s", tostring(self.versionNumber), tostring(self.versionBranch))
 			startServer()
 		elseif restartAt and GetTime() > restartAt then
 			restartAt = nil
@@ -377,7 +378,7 @@ function M.Install(dir)
 			processDeferred()
 		end
 	end
-	log("bridge installed (PoB %s %s)", tostring(launch.versionNumber), tostring(launch.versionBranch))
+	log("bridge installed")
 end
 
 return M

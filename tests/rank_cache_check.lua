@@ -26,7 +26,7 @@ GetTime = function() return 0 end
 local h = {
 	Defer = function(fn, timeoutMs) return { fn = fn, timeoutMs = timeoutMs or 0 } end,
 	Fail = function(code, message) error({ code = code, message = message }, 0) end,
-	log = function() end, bridge = {},
+	log = function() end, bridge = { construct = function(_, raw) return newItem(raw) end },
 	strip = function(s) return s end,
 	isFinite = function(v) return type(v) == "number" and v == v and v ~= math.huge and v ~= -math.huge end,
 	currentBuild = function() return build end,
@@ -131,6 +131,13 @@ local _, switchAnoint = call(api.anoint_rank)
 check("anoint_rank another build at the same revision recomputes", switchAnoint > 0, "calcs=" .. switchAnoint)
 local _, switchAffix = call(api.affix_rank)
 check("affix_rank another build at the same revision recomputes", switchAffix > 0, "calcs=" .. switchAffix)
+
+local bare = newBuild()
+for _, node in pairs(bare.spec.nodes) do node.recipe = nil end
+build = bare
+local noCandidates = call(api.anoint_rank)
+check("anoint_rank explains a tree with no anointable notables",
+	#noCandidates.ranked == 0 and noCandidates.note:find("no anointable notables", 1, true) ~= nil)
 
 if failures > 0 then
 	print(failures .. " check(s) failed")

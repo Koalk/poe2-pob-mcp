@@ -1034,8 +1034,9 @@ function api.anoint_rank(args)
 			slot = slotName, item = strip(item.title or item.name), currentAnoint = current[1],
 			candidatesTried = #candidates, baseline = { dps = round(baseDps, 1), dpsMetric = dpsMetric, ehp = round(baseEhp, 0) },
 			ranked = measured,
-			note = "Each row replaces the current anoint with that notable (% change vs. the amulet as it is now). "
-				.. "Notables already allocated on the tree are skipped.",
+			note = #candidates == 0 and "This passive tree version has no anointable notables (PoB lists none either), so there is nothing to rank."
+				or ("Each row replaces the current anoint with that notable (% change vs. the amulet as it is now). "
+				.. "Notables already allocated on the tree are skipped."),
 		})
 	end, 300000)
 end
