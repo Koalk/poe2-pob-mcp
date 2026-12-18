@@ -622,7 +622,22 @@ local function nodeInfo(spec, node)
 	}
 end
 
-local function findNodes(spec, query)
+local function nodeIndex(spec, cache)
+	if not cache.index then
+		local index = {}
+		for _, node in pairs(spec.nodes) do
+			if node.dn and node.type ~= "ClassStart" and node.type ~= "AscendClassStart" then
+				local stats = {}
+				for i, line in ipairs(node.sd or {}) do stats[i] = line:lower() end
+				t_insert(index, { node = node, dn = node.dn:lower(), stats = stats })
+			end
+		end
+		cache.index = index
+	end
+	return cache.index
+end
+
+local function findNodes(spec, query, cache)
 	local id = tonumber(query)
 	if id then
 		local node = spec.nodes[id]
@@ -630,19 +645,16 @@ local function findNodes(spec, query)
 	end
 	local q = tostring(query):lower()
 	local exact, partial = {}, {}
-	for _, node in pairs(spec.nodes) do
-		if node.dn and node.type ~= "ClassStart" and node.type ~= "AscendClassStart" then
-			local dn = node.dn:lower()
-			if dn == q then
-				t_insert(exact, node)
-			elseif dn:find(q, 1, true) then
-				t_insert(partial, node)
-			else
-				for _, line in ipairs(node.sd or {}) do
-					if line:lower():find(q, 1, true) then
-						t_insert(partial, node)
-						break
-					end
+	for _, entry in ipairs(nodeIndex(spec, cache or {})) do
+		if entry.dn == q then
+			t_insert(exact, entry.node)
+		elseif entry.dn:find(q, 1, true) then
+			t_insert(partial, entry.node)
+		else
+			for _, line in ipairs(entry.stats) do
+				if line:find(q, 1, true) then
+					t_insert(partial, entry.node)
+					break
 				end
 			end
 		end
@@ -673,8 +685,8 @@ function api.tree_search(args)
 	return { count = #exact + #partial, nodes = res }
 end
 
-local function resolveNode(spec, ref)
-	local exact, partial = findNodes(spec, ref)
+local function resolveNode(spec, ref, cache)
+	local exact, partial = findNodes(spec, ref, cache)
 	local candidates = #exact > 0 and exact or partial
 	if #candidates == 0 then Fail("NOT_FOUND", "no passive node matches '" .. tostring(ref) .. "'") end
 	if #exact == 0 and #partial > 1 then
@@ -741,9 +753,9 @@ function api.tree_deallocate(args)
 	local before = headline(build)
 	local beforeCount = 0
 	for _ in pairs(spec.allocNodes) do beforeCount = beforeCount + 1 end
-	local removed = {}
+	local removed, cache = {}, {}
 	for _, ref in ipairs(capList(args.nodes or {}, 200, "nodes")) do
-		local node = resolveNode(spec, ref)
+		local node = resolveNode(spec, ref, cache)
 		if spec.allocNodes[node.id] then
 			spec:DeallocNode(node)
 			t_insert(removed, { id = node.id, name = node.dn })

@@ -121,8 +121,9 @@ h.withTemporaryState = withTemporaryState
 -- Node sets for the misc calculator, as PoB's tree tooltips build them:
 -- adding a node adds its whole path; removing a node removes everything that depends on it.
 local function addNodeSet(spec, refs, override, report)
+	local cache = {}
 	for _, ref in ipairs(h.capList(refs or {}, 200, "nodes")) do
-		local node = h.resolveNode(spec, ref)
+		local node = h.resolveNode(spec, ref, cache)
 		if spec.allocNodes[node.id] then
 			t_insert(report, { id = node.id, name = node.dn, note = "already allocated" })
 		elseif not node.path then
@@ -136,8 +137,9 @@ local function addNodeSet(spec, refs, override, report)
 end
 
 local function removeNodeSet(spec, refs, override, report)
+	local cache = {}
 	for _, ref in ipairs(h.capList(refs or {}, 200, "nodes")) do
-		local node = h.resolveNode(spec, ref)
+		local node = h.resolveNode(spec, ref, cache)
 		if not spec.allocNodes[node.id] then
 			t_insert(report, { id = node.id, name = node.dn, note = "not allocated" })
 		else
@@ -442,8 +444,9 @@ function api.tree_allocate(args)
 	local build = currentBuild()
 	local spec = build.spec
 	local targets, alreadyAllocated = {}, {}
+	local cache = {}
 	for _, ref in ipairs(h.capList(args.nodes or {}, 200, "nodes")) do
-		local node = h.resolveNode(spec, ref)
+		local node = h.resolveNode(spec, ref, cache)
 		if spec.allocNodes[node.id] then
 			t_insert(alreadyAllocated, { id = node.id, name = node.dn })
 		else
