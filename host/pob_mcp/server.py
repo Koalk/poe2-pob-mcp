@@ -18,21 +18,15 @@ from .buildplanner import BuildPlannerError, write_builds
 from .client import BridgeClient, BridgeError
 
 INSTRUCTIONS = """\
-These tools read and edit the build that is open in the user's Path of Building (PoE2) window.
-Edits appear in that window immediately, and Ctrl+Z in PoB undoes tree, skill and item edits.
+These tools read and edit the build open in the user's Path of Building (PoE2) window.
+Edits show in that window at once, and Ctrl+Z in PoB undoes tree, skill and item edits.
 
-- Start with pob_state or build_summary to see which build is open.
-- For big builds, try summary=true on tree_get, build_summary, skills_list or items_equipped first.
-- Edits leave the build unsaved, just like manual edits. Save only when the user asks (build_save).
-- If build_open or build_new fails with UNSAVED_CHANGES, ask the user whether to save or discard,
-  then retry with onUnsaved.
-- Mutating tools reply with `changes`: the before/after of headline stats from PoB's own recalculation.
-- For "here is my gear, what do I need" questions, use gear_compare with the pasted text. Pass `act`
-  when the user says where they are in the campaign; it applies that act's resistance penalty and
-  completed quest rewards. Then explain the gaps slot by slot.
-- Importing characters from the user's Path of Exile account: characters_list, then character_import.
-  If either fails with AUTH_REQUIRED, call account_authorize. PoB opens the login page in the user's
-  browser. Tell the user to sign in and press Authorize, wait for them to say they're done, then retry.
+- Orient with pob_state. On big builds use summary=true for build_summary, tree_get, skills_list and items_equipped first.
+- Edits stay unsaved, as manual edits do. Call build_save only when the user asks.
+- If build_open, build_new, build_import or character_import fails with UNSAVED_CHANGES, ask the user to save or discard, then retry with onUnsaved. A never-saved build can't be saved that way: use build_save with saveAs first.
+- Mutating tools return `changes`: the before and after of headline stats from PoB's own recalculation.
+- Gear questions: gear_compare with the pasted text. Pass `act` if the user says which campaign act they are in. Then explain the gaps slot by slot.
+- Account import: characters_list, then character_import. On AUTH_REQUIRED, call account_authorize, have the user sign in and press Authorize, wait for them to confirm, then retry.
 """
 
 _SCHEMA_VALUE_KEYWORDS = ("enum", "const", "default", "examples")
