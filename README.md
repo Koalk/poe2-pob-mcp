@@ -210,8 +210,9 @@ tests/                     drivers and live tests (see below)
   & "<checkout>\runtime\Path{space}of{space}Building-PoE2.exe" "<checkout>\src\PoBMCP.lua"
   ```
 
-- **`tests\test_live.py`:** "state truthfulness" checks. Read-only tools must leave the build alone; edits must move stats; snapshot restore and failed batches must put the tree back; build codes must round-trip.
-- **`tests\test_two_clients.py`:** several clients connected at once.
+- **`tests\live\test_live.py`:** "state truthfulness" checks. Read-only tools must leave the build alone; edits must move stats; snapshot restore and failed batches must put the tree back; build codes must round-trip.
+- **`tests\live\test_two_clients.py`:** several clients connected at once.
+- **`pytest tests\unit`:** offline checks (no PoB needed): file names, build planner writes, and the MCP tool list.
 - **`tests\security\attack.py <scratch dir>`:** security tests. It refuses to run against the default port 49100.
 - **`tests\scenario.ps1`, `tests\account_import.ps1`:** end-to-end runs. The account test stubs the Path of Exile API calls with `tests\TestHooks.lua`, which is loaded only with `POB_MCP_DEBUG=1`.
 - **`tests\drive.py <cmd> '<json>'`:** call the bridge directly. From PowerShell, pipe the JSON in: `'{...}' | python tests\drive.py <cmd> -`.

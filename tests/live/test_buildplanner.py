@@ -1,7 +1,7 @@
 """build_export_game: Path of Exile 2 Build Planner files, tested through the real MCP host against a TEST PoB
 (POB_MCP_PORT, default 49101). Files go to a temporary folder via POB_MCP_BUILDPLANNER_DIR, never the real game
 folder. Run:
-    $env:POB_MCP_PORT="49101"; host\\.venv\\Scripts\\python.exe tests\\test_buildplanner.py
+    $env:POB_MCP_PORT="49101"; host\\.venv\\Scripts\\python.exe tests\\live\\test_buildplanner.py
 """
 
 import asyncio
@@ -16,7 +16,7 @@ os.environ.setdefault("POB_MCP_PORT", "49101")
 os.environ.setdefault("POB_MCP_AUTOLAUNCH", "0")
 OUT = Path(tempfile.mkdtemp(prefix="pob-mcp-buildplanner-"))
 os.environ["POB_MCP_BUILDPLANNER_DIR"] = str(OUT)
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "host"))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "host"))
 
 from mcp import StdioServerParameters  # noqa: E402
 from mcp.client.client import Client  # noqa: E402
@@ -24,9 +24,9 @@ from mcp.client.client import Client  # noqa: E402
 from pob_mcp.buildplanner import file_stem  # noqa: E402
 from pob_mcp.client import BridgeClient  # noqa: E402
 
-FIXTURES = os.path.join(os.path.dirname(__file__), "fixtures")
+FIXTURES = os.path.join(os.path.dirname(__file__), "..", "fixtures")
 HOST = StdioServerParameters(command=sys.executable, args=["-m", "pob_mcp"],
-                             cwd=os.path.join(os.path.dirname(__file__), "..", "host"), env={**os.environ})
+                             cwd=os.path.join(os.path.dirname(__file__), "..", "..", "host"), env={**os.environ})
 failures = []
 
 

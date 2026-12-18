@@ -2,7 +2,7 @@
 
 Each check asserts that edits really move stats and that read-only tools leave the build untouched.
 Creates its own fresh build (discarding whatever is open in the test PoB). Run:
-    $env:POB_MCP_PORT="49101"; host\.venv\Scripts\python.exe tests\test_live.py
+    $env:POB_MCP_PORT="49101"; host\.venv\Scripts\python.exe tests\live\test_live.py
 """
 
 import os
@@ -10,11 +10,11 @@ import sys
 
 os.environ.setdefault("POB_MCP_PORT", "49101")
 os.environ.setdefault("POB_MCP_AUTOLAUNCH", "0")
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "host"))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "host"))
 
 from pob_mcp.client import BridgeClient, BridgeError  # noqa: E402
 
-FIXTURES = os.path.join(os.path.dirname(__file__), "fixtures")
+FIXTURES = os.path.join(os.path.dirname(__file__), "..", "fixtures")
 c = BridgeClient()
 failures = []
 
