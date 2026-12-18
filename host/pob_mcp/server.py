@@ -13,6 +13,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult, TextContent
 from pydantic import BaseModel, Field
 
+from . import detail
 from .buildplanner import BuildPlannerError, write_builds
 from .client import BridgeClient, BridgeError
 
@@ -21,6 +22,7 @@ These tools read and edit the build that is open in the user's Path of Building 
 Edits appear in that window immediately, and Ctrl+Z in PoB undoes them.
 
 - Start with pob_state or build_summary to see which build is open.
+- For big builds, try summary=true on tree_get, build_summary, skills_list or items_equipped first.
 - Edits leave the build unsaved, just like manual edits. Save only when the user asks (build_save).
 - If build_open or build_new fails with UNSAVED_CHANGES, ask the user whether to save or discard,
   then retry with onUnsaved.
@@ -191,10 +193,12 @@ async def build_notes(
 
 
 @_tool
-async def build_summary() -> dict[str, Any]:
+async def build_summary(summary: bool = False) -> dict[str, Any]:
     """Overview of the open build: class, level, main skill, the sidebar stats exactly as PoB shows them,
-    warnings, skill groups, tree/item/skill/config sets, and passive points used."""
-    return await _call("build_summary")
+    warnings, skill groups, tree/item/skill/config sets, and passive points used. summary=True: first 10 of
+    each list."""
+    res = await _call("build_summary")
+    return detail.build_summary(res) if summary else res
 
 
 @_tool
@@ -222,9 +226,11 @@ async def stats_search(pattern: str, actor: Literal["player", "minion"] = "playe
 # --- passive tree -----------------------------------------------------------
 
 @_tool
-async def tree_get() -> dict[str, Any]:
-    """Allocated passive tree: keystones, notables, ascendancy nodes, jewel sockets, and points used."""
-    return await _call("tree_get")
+async def tree_get(summary: bool = False) -> dict[str, Any]:
+    """Allocated passive tree: keystones, notables, ascendancy nodes, jewel sockets, and points used.
+    summary=True: first 10 of each list."""
+    res = await _call("tree_get")
+    return detail.tree(res) if summary else res
 
 
 @_tool
@@ -260,9 +266,11 @@ async def tree_deallocate(nodes: list[str], reveal: bool = True) -> dict[str, An
 # --- skills & items -----------------------------------------------------------
 
 @_tool
-async def skills_list() -> dict[str, Any]:
-    """Skill groups of the open build with their gems (level, quality, support or not) and which group is main."""
-    return await _call("skills_list")
+async def skills_list(summary: bool = False) -> dict[str, Any]:
+    """Skill groups of the open build with their gems (level, quality, support or not) and which group is main.
+    summary=True: first 10 groups, gem names only."""
+    res = await _call("skills_list")
+    return detail.skills(res) if summary else res
 
 
 @_tool
@@ -311,8 +319,11 @@ async def item_add(text: str, equip: bool = True, slots: dict[str, str] | None =
 
 
 @_tool
-async def items_equipped(full: bool = False) -> dict[str, Any]:
-    """Items equipped in the active item set, per slot, with their mods. full=True adds the raw item text."""
+async def items_equipped(full: bool = False, summary: bool = False) -> dict[str, Any]:
+    """Items equipped in the active item set, per slot, with their mods. full=True adds the raw item text.
+    summary=True: no mods or raw text."""
+    if summary:
+        return detail.items(await _call("items_equipped", full=False))
     return await _call("items_equipped", full=full)
 
 
@@ -378,8 +389,9 @@ async def affix_rank(focus: Literal["dps", "defence", "both"] = "both", slot: st
     """Rank common affixes by what one typical high-tier roll of each is worth to this build, as % DPS and % EHP.
     Answers "what should I look for on gear". Measured by adding one line to a jewellery slot (or `slot`) in a
     simulation; the build is unchanged. Also lists affixes with no effect, resistances already capped, and lines
-    PoB can't read. `lines` ranks your own mod lines instead of the standard list."""
-    return await _call("affix_rank", focus=focus, slot=slot, lines=lines)
+    PoB can't read. `lines` ranks your own mod lines instead of the standard list. Lists cap at 20, with
+    `<list>Total`."""
+    return detail.affix_buckets(await _call("affix_rank", focus=focus, slot=slot, lines=lines))
 
 
 @_tool
