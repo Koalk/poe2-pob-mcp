@@ -1,5 +1,5 @@
 """Two clients at once: one holds its connection open (like an idle Claude session) while another makes calls.
-Run against a TEST PoB:  $env:POB_MCP_PORT="49101"; host\.venv\Scripts\python.exe tests\test_two_clients.py"""
+Run against a TEST PoB:  $env:POB_MCP_PORT="49101"; host\.venv\Scripts\python.exe tests\live\test_two_clients.py"""
 
 import os
 import sys
@@ -8,7 +8,7 @@ import time
 
 os.environ.setdefault("POB_MCP_PORT", "49101")
 os.environ.setdefault("POB_MCP_AUTOLAUNCH", "0")
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "host"))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "host"))
 from pob_mcp.client import BridgeClient  # noqa: E402
 
 a, b = BridgeClient(), BridgeClient()

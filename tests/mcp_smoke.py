@@ -8,11 +8,11 @@ import sys
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
-HOST = os.path.join(os.path.dirname(__file__), "..", "host", ".venv", "Scripts", "pob-mcp.exe")
-
 
 async def main() -> None:
-    params = StdioServerParameters(command=HOST, args=[], env={**os.environ, "POB_MCP_AUTOLAUNCH": "0"})
+    host = os.path.join(os.path.dirname(__file__), "..", "host")
+    params = StdioServerParameters(command=sys.executable, args=["-m", "pob_mcp"], cwd=host,
+                                   env={**os.environ, "POB_MCP_AUTOLAUNCH": "0"})
     async with stdio_client(params) as (read, write):
         async with ClientSession(read, write) as session:
             await session.initialize()
