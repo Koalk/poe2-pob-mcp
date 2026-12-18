@@ -18,15 +18,15 @@ from .buildplanner import BuildPlannerError, write_builds
 from .client import BridgeClient, BridgeError
 
 INSTRUCTIONS = """\
-These tools read and edit the build open in the user's Path of Building (PoE2) window.
+These tools edit the build open in the user's Path of Building (PoE2) window.
 Edits show in that window at once, and Ctrl+Z in PoB undoes tree, skill and item edits.
 
 - Orient with pob_state. On big builds use summary=true for build_summary, tree_get, skills_list and items_equipped first.
 - Edits stay unsaved, as manual edits do. Call build_save only when the user asks.
 - If build_open, build_new, build_import or character_import fails with UNSAVED_CHANGES, ask the user to save or discard, then retry with onUnsaved. A never-saved build can't be saved that way: use build_save with saveAs first.
-- Mutating tools return `changes`: the before and after of headline stats from PoB's own recalculation.
-- Gear questions: gear_compare with the pasted text. Pass `act` if the user says which campaign act they are in. Then explain the gaps slot by slot.
-- Account import: characters_list, then character_import. On AUTH_REQUIRED, call account_authorize, have the user sign in and press Authorize, wait for them to confirm, then retry.
+- Mutating tools return `changes`: headline stats before and after PoB's recalculation.
+- Gear questions: gear_compare with the pasted text. Pass `act` if the user gives their campaign act. Explain gaps slot by slot.
+- Account import: characters_list, then character_import. On AUTH_REQUIRED call account_authorize, have the user sign in and press Authorize, wait for their go-ahead, then retry.
 """
 
 _SCHEMA_VALUE_KEYWORDS = ("enum", "const", "default", "examples")
