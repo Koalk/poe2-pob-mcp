@@ -327,7 +327,7 @@ end
 
 function api.build_list(args)
 	local query = args.query and args.query:match("%S") and args.query or nil
-	local limit = args.limit or 50
+	local limit = math.max(0, math.floor(tonumber(args.limit) or 50))
 	local res = {}
 	local cache = {}
 	for _, entry in ipairs(listBuilds()) do
@@ -1273,7 +1273,7 @@ function api.config_list(args)
 			end
 		end
 	end
-	local limit = args.limit or 80
+	local limit = math.max(0, math.floor(tonumber(args.limit) or 80))
 	local total = #res
 	while #res > limit do table.remove(res) end
 	return { total = total, options = res }

@@ -982,7 +982,7 @@ function api.anoint_rank(args)
 			local kb = focus == "dps" and b.dpsPct or focus == "defence" and b.ehpPct or (b.dpsPct + b.ehpPct)
 			return ka > kb
 		end)
-		local limit = args.limit or 15
+		local limit = math.max(0, math.floor(tonumber(args.limit) or 15))
 		while #measured > limit do table.remove(measured) end
 		return true, {
 			slot = slotName, item = strip(item.title or item.name), currentAnoint = current[1],
