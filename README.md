@@ -18,7 +18,7 @@ Claude ──stdio/MCP──▶ poe2-pob-mcp host (Python) ──127.0.0.1:49100
 - **Bridge:** a small Lua add-on that runs inside the PoB GUI. It loads PoB's own `Launch.lua` unchanged and adds a localhost-only server. All calculations are PoB's own.
 - **Host:** a Python MCP server that Claude starts. It forwards each tool call to the bridge.
 
-Tested with Path of Building Community (PoE2) **0.23.1** on Windows 10.
+Tested with Path of Building Community (PoE2) **0.26.0** on Windows 11 (see [VALIDATION.md](VALIDATION.md)). The bridge builds PoB objects with either constructor syntax, so 0.23.x should still work (not re-tested).
 
 ## Requirements
 
@@ -182,11 +182,11 @@ Log: `%APPDATA%\pob-mcp\bridge.log`. Snapshots: `%APPDATA%\pob-mcp\snapshots\`.
 
 ## Workarounds for PoB bugs
 
-Path of Building 0.23.1 has two bugs that the bridge works around:
+Path of Building 0.23.1 had two bugs that the bridge works around:
 - **Expired login crash.** An expired Path of Exile login crashes PoB's character download (`PoEAPI.lua:188`). The bridge checks the login first and asks you to sign in again instead.
 - **Stuck rate limiter.** That crash leaves PoB's request limiter blocking character lists until 2031. The bridge clears the stale entry.
 
-Both are fixed in PoB's `dev` branch but not yet in a release. The workarounds do no harm on a fixed PoB; remove them once a release with the fixes is the oldest one supported.
+Both are fixed in PoB 0.26.0's source; the workarounds are still active (an expired login returned a clean `AUTH_REQUIRED` on 0.26.0). The workarounds do no harm on a fixed PoB; remove them once a release with the fixes is the oldest one supported.
 
 ## Development
 
