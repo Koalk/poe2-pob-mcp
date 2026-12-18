@@ -753,9 +753,12 @@ function api.tree_deallocate(args)
 	local before = headline(build)
 	local beforeCount = 0
 	for _ in pairs(spec.allocNodes) do beforeCount = beforeCount + 1 end
-	local removed, cache = {}, {}
+	local nodes, cache = {}, {}
 	for _, ref in ipairs(capList(args.nodes or {}, 200, "nodes")) do
-		local node = resolveNode(spec, ref, cache)
+		t_insert(nodes, resolveNode(spec, ref, cache))
+	end
+	local removed = {}
+	for _, node in ipairs(nodes) do
 		if spec.allocNodes[node.id] then
 			spec:DeallocNode(node)
 			t_insert(removed, { id = node.id, name = node.dn })
@@ -1024,34 +1027,38 @@ function api.build_set(args)
 	local spec = build.spec
 	local before = headline(build)
 	local changed = {}
+	local classId, targetClass = nil, spec.curClass
 	if args.class then
 		local wanted = args.class:lower()
-		local classId
 		for id, class in pairs(spec.tree.classes) do
 			if class.name:lower() == wanted then classId = id end
 		end
 		if not classId then Fail("BAD_ARGS", "unknown class " .. args.class) end
-		if classId ~= spec.curClassId then
-			if spec:CountAllocNodes() > 0 and not spec:IsClassConnected(classId) and not args.resetTree then
-				Fail("TREE_RESET_REQUIRED", "changing class would reset the passive tree; ask the user, then retry with resetTree=true")
-			end
-			spec:SelectClass(classId)
-			changed.class = spec.curClassName
+		targetClass = spec.tree.classes[classId]
+		if classId ~= spec.curClassId and spec:CountAllocNodes() > 0 and not spec:IsClassConnected(classId) and not args.resetTree then
+			Fail("TREE_RESET_REQUIRED", "changing class would reset the passive tree; ask the user, then retry with resetTree=true")
 		end
 	end
+	local ascendId
 	if args.ascendancy then
 		local wanted = args.ascendancy:lower()
-		local found
-		for i = 0, #spec.curClass.classes do
-			local asc = spec.curClass.classes[i]
-			if asc and asc.name:lower() == wanted then found = i end
+		for i = 0, #targetClass.classes do
+			local asc = targetClass.classes[i]
+			if asc and asc.name:lower() == wanted then ascendId = i end
 		end
-		if not found then Fail("BAD_ARGS", "unknown ascendancy " .. args.ascendancy .. " for " .. tostring(spec.curClassName)) end
-		spec:SelectAscendClass(found)
+		if not ascendId then Fail("BAD_ARGS", "unknown ascendancy " .. args.ascendancy .. " for " .. tostring(targetClass.name)) end
+	end
+	local level = args.level and math.floor(clampNumber(args.level, 1, 100, "level"))
+	if classId and classId ~= spec.curClassId then
+		spec:SelectClass(classId)
+		changed.class = spec.curClassName
+	end
+	if ascendId then
+		spec:SelectAscendClass(ascendId)
 		changed.ascendancy = spec.curAscendClassName
 	end
-	if args.level then
-		build.characterLevel = math.floor(clampNumber(args.level, 1, 100, "level"))
+	if level then
+		build.characterLevel = level
 		build.characterLevelAutoMode = false
 		build.controls.characterLevel:SetText(build.characterLevel)
 		build.controls.levelScalingButton.label = "Manual"
@@ -1314,16 +1321,19 @@ end
 local function applyConfigValues(build, values)
 	local index = configIndex()
 	local configTab = build.configTab
-	local applied = {}
+	local staged, applied = {}, {}
 	for var, value in pairs(values) do
 		if var == "customMods" then
-			configTab.input.customMods = tostring(value)
+			staged[var] = tostring(value)
 			applied[var] = value
 		else
 			local opt = index[var] or Fail("BAD_ARGS", "unknown config option: " .. tostring(var))
-			configTab.input[var] = coerceConfig(opt, value)
-			applied[var] = configTab.input[var]
+			staged[var] = coerceConfig(opt, value)
+			applied[var] = staged[var]
 		end
+	end
+	for var, value in pairs(staged) do
+		configTab.input[var] = value
 	end
 	configTab:UpdateControls()
 	configTab:BuildModList()
