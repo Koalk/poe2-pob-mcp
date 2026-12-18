@@ -245,6 +245,35 @@ function api.build_simulate(args)
 end
 
 ---------------------------------------------------------------------------
+-- Ranking cache: finished rankings are reused until the build's output revision changes
+---------------------------------------------------------------------------
+
+local rankCache = { build = nil, revision = nil, entries = nil }
+
+-- A pending recalculation means outputRevision is stale, so nothing is read from or stored in the cache then
+local function rankEntries(build)
+	if build.buildFlag then return nil end
+	if rankCache.build ~= build or rankCache.revision ~= build.outputRevision then
+		rankCache = { build = build, revision = build.outputRevision, entries = {} }
+	end
+	return rankCache.entries
+end
+
+-- Length-prefixed parts, so no value can run into the next one
+local function rankKey(parts)
+	local out = {}
+	for i, s in ipairs(parts) do out[i] = #s .. ":" .. s end
+	return table.concat(out)
+end
+
+local function storeRank(build, entries, key, result)
+	if entries and rankCache.entries == entries and build.outputRevision == rankCache.revision and not build.buildFlag then
+		entries[key] = result
+	end
+	return result
+end
+
+---------------------------------------------------------------------------
 -- affix_rank: what one typical roll of each affix is worth to this build
 ---------------------------------------------------------------------------
 
@@ -343,6 +372,12 @@ function api.affix_rank(args)
 		end
 	end
 
+	local entries = rankEntries(build)
+	local keyParts = { slotName, args.focus or "both", raw }
+	for _, p in ipairs(probes) do t_insert(keyParts, p.line) end
+	local key = rankKey(keyParts)
+	if entries and entries[key] then return entries[key] end
+
 	local calcFunc = build.calcsTab:GetMiscCalculator()
 	local baseOut = calcFunc({ repItem = carrier, repSlotName = slotName }, true)
 	local baseDps, dpsMetric = dpsOf(baseOut)
@@ -383,7 +418,7 @@ function api.affix_rank(args)
 			local kb = focus == "dps" and b.dpsPct or focus == "defence" and b.ehpPct or (b.dpsPct + b.ehpPct)
 			return ka > kb
 		end)
-		return true, {
+		return true, storeRank(build, entries, key, {
 			carrierSlot = slotName,
 			baseline = { dps = round(baseDps, 1), dpsMetric = dpsMetric, ehp = round(baseEhp, 0) },
 			ranked = results.measured,
@@ -393,7 +428,7 @@ function api.affix_rank(args)
 			note = "Each row adds ONE typical high-tier roll (the 'line') to the " .. slotName .. " and shows the % change in "
 				.. dpsMetric .. " and EHP under the current configuration. Compare rows; they are not per-point values. "
 				.. "Stats outside DPS and EHP (movement speed, recovery, mana sustain) don't show here.",
-		}
+		})
 	end, 120000)
 end
 
@@ -935,6 +970,10 @@ function api.anoint_rank(args)
 	if not (item.canBeAnointed or (item.base and item.base.type == "Amulet")) then Fail("BAD_ARGS", "that item can't be anointed") end
 	local current = itemsTab:getAnoint(item)
 	local raw = item:BuildRaw()
+	local focus, limit = args.focus or "dps", args.limit or 15
+	local entries = rankEntries(build)
+	local key = rankKey({ slotName, focus, tostring(limit), raw })
+	if entries and entries[key] then return entries[key] end
 
 	local candidates = {}
 	for _, node in pairs(spec.nodes) do
@@ -976,21 +1015,19 @@ function api.anoint_rank(args)
 			end
 		end
 		if idx <= #candidates then return false end
-		local focus = args.focus or "dps"
 		t_sort(measured, function(a, b)
 			local ka = focus == "dps" and a.dpsPct or focus == "defence" and a.ehpPct or (a.dpsPct + a.ehpPct)
 			local kb = focus == "dps" and b.dpsPct or focus == "defence" and b.ehpPct or (b.dpsPct + b.ehpPct)
 			return ka > kb
 		end)
-		local limit = args.limit or 15
 		while #measured > limit do table.remove(measured) end
-		return true, {
+		return true, storeRank(build, entries, key, {
 			slot = slotName, item = strip(item.title or item.name), currentAnoint = current[1],
 			candidatesTried = #candidates, baseline = { dps = round(baseDps, 1), dpsMetric = dpsMetric, ehp = round(baseEhp, 0) },
 			ranked = measured,
 			note = "Each row replaces the current anoint with that notable (% change vs. the amulet as it is now). "
 				.. "Notables already allocated on the tree are skipped.",
-		}
+		})
 	end, 300000)
 end
 
