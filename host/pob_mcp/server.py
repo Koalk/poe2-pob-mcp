@@ -300,7 +300,8 @@ async def gear_compare(text: str, act: int | None = None, level: int | None = No
 async def config_list(query: str | None = None, section: str | None = None, visibleOnly: bool = True,
                       changedOnly: bool = False, limit: int = 80) -> dict[str, Any]:
     """Configuration options (the Configuration tab): var, label, type, value, default, list options.
-    visibleOnly=True limits to options PoB currently shows for this build (plus any that were changed)."""
+    visibleOnly=True limits to options PoB currently shows for this build (plus any that were changed).
+    List options cap at 20 (see optionsTotal); query=<exact var> returns one list in full."""
     return await _call("config_list", query=query, section=section, visibleOnly=visibleOnly,
                        changedOnly=changedOnly, limit=limit)
 

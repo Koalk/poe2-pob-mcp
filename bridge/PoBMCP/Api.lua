@@ -1246,6 +1246,8 @@ local function configDefault(configTab, opt)
 	return opt.defaultState
 end
 
+local CONFIG_OPTION_CAP = 20
+
 function api.config_list(args)
 	local build = currentBuild()
 	configIndex() -- tags each option with its section (needed for the section filter)
@@ -1266,8 +1268,14 @@ function api.config_list(args)
 				and (not args.section or (opt._section or ""):lower() == args.section:lower()) then
 				local entry = { var = opt.var, label = label, type = opt.type, value = value, default = default, visible = visible }
 				if opt.type == "list" then
+					local all = opt.list or {}
+					local full = query ~= nil and query == opt.var:lower()
+					entry.optionsTotal = #all
 					entry.options = {}
-					for _, o in ipairs(opt.list or {}) do t_insert(entry.options, { value = o.val, label = strip(o.label) }) end
+					for i, o in ipairs(all) do
+						if i > CONFIG_OPTION_CAP and not full then break end
+						t_insert(entry.options, { value = o.val, label = strip(o.label) })
+					end
 				end
 				t_insert(res, entry)
 			end
