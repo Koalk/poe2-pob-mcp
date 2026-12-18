@@ -12,8 +12,10 @@ guide build imported with `build_import`).
   `jsonschema`, `uv.lock` re-locked).
 - Two fixes in merged branches: `tests/test_output_policy.py` called `sys.exit` at import and broke `pytest tests`
   (now real tests); the merged instructions are under 1,000 characters again (the limit their test enforces).
-- 0.26.0 patches applied: classes are built with `new(name):Name(...)` (item and account commands were broken),
-  Set 3 weapon slots and the Trinket slot in the Build Planner export, 1_0 passive ids.
+- Upstream PRs #3 (class construction for PoB 0.25+) and #2 (1.0 passive ids) are merged from their branches, not
+  re-implemented; both work on 0.26.0 (items, rankings and the account path no longer fail; the export writes real
+  ids such as `attack_speed2_` from PoB 0.26's own `stringId`s). One extra commit adds the Trinket and Set 3 weapon
+  slots to the Build Planner export.
 - Skipped on purpose: allowing `pob.codes` in `build_import` (it widens an SSRF control; paste the code instead).
 - New: `anoint_rank` says so when the passive tree has no anointable notables (the 1_0 tree data has none, PoB's own
   Anoint dialog lists none either); the bridge logs the PoB version once it is known (it logged `nil nil`).
@@ -64,6 +66,22 @@ Most of the size drop is compact JSON; the tool list also lost titles and null d
 
 Single runs, so small differences are noise. Nothing got bigger in size. `snapshot_create` and `build_import` are
 slower in this run; not repeated, and the snapshot folder had grown to 66 files / 16 MB in between.
+
+## Checked against upstream issue #9 and the PR texts
+
+- **`build_export_game` lacks the Trinket and Weapon 1/2 Set 3 slots on 0.26: correct.** Set 3 weapons are exported
+  as `Weapon3`/`Offhand3` once added. PoB 0.26.0 has no item base for the Trinket slot yet, so a Trinket cannot be
+  exercised live.
+- **README "Workarounds" bugs fixed in 0.26:** true in PoB's source (`PoEAPI.lua` guards a missing response, the rate
+  limiter only waits on in-flight requests). Not shown live, because the bridge's own check answers first
+  (`AUTH_REQUIRED`, no crash).
+- **PoB 0.26 import tab accepts pob.codes:** true in `Modules/BuildSiteTools.lua` (`pob.codes/b/...`, downloaded from
+  `api.pob.codes`). Not clicked through in the UI. The bridge allowlist was left as is.
+- **Real sizes against the PR and issue texts** (synthetic numbers there): the compact-JSON cut (#4: 26-40%) is 4% on
+  `build_list`, 22% on `tree_get`, 33-36% on `tree_search`/`stats_get` and 35-47% on `config_list`/`skills_list`.
+  Issue #8's `summary=true` cut (`build_summary` 74%) is 25% on this build (9,652 to 7,246); `tree_get` 32%,
+  `skills_list` 66%, `items_equipped` 75%. #5's tool-list figure was not re-measured alone: all branches together
+  take 30,957 to 25,434.
 
 ## Still worth filing upstream
 
