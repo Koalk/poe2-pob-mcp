@@ -671,6 +671,11 @@ local function errText(err)
 	return tostring(err)
 end
 
+local function dropChanges(res)
+	if type(res) == "table" then res.changes = nil end
+	return res
+end
+
 function api.build_edit_batch(args)
 	local build = currentBuild()
 	local ops = h.capList(args.ops or Fail("BAD_ARGS", "pass ops: [{cmd, args}, ...]"), 100, "ops")
@@ -699,7 +704,7 @@ function api.build_edit_batch(args)
 				local ok, done, res = pcall(current.fn)
 				if not ok then fail(done) end
 				if not done then return false end
-				results[i].result = res
+				results[i].result = dropChanges(res)
 				current = nil
 			end
 			i = i + 1
@@ -712,7 +717,7 @@ function api.build_edit_batch(args)
 				current = res
 				return false
 			end
-			results[i].result = res
+			results[i].result = dropChanges(res)
 		end
 		return true, { ops = results, changes = diff(before, headline(build)) }
 	end, 300000)
