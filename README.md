@@ -9,7 +9,7 @@
 
 For **Path of Exile 2** only (not PoE1). An MCP server that lets Claude read and edit the build open in your **Path of Building (PoE2)** window.
 You can ask things like "path to Refocus", "import the character I last played", or "here is my gear, what should
-I look for at act 3?". Changes appear in the PoB window right away, and Ctrl+Z in PoB undoes them.
+I look for at act 3?". Changes appear in the PoB window right away, and Ctrl+Z in PoB undoes tree, skill and item edits.
 
 ```
 Claude ──stdio/MCP──▶ poe2-pob-mcp host (Python) ──127.0.0.1:49100, JSON lines + token──▶ bridge inside PoB
