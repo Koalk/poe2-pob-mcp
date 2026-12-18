@@ -14,7 +14,7 @@ from .client import BridgeClient, BridgeError
 
 INSTRUCTIONS = """\
 These tools read and edit the build that is open in the user's Path of Building (PoE2) window.
-Edits appear in that window immediately, and Ctrl+Z in PoB undoes them.
+Edits appear in that window immediately, and Ctrl+Z in PoB undoes tree, skill and item edits.
 
 - Start with pob_state or build_summary to see which build is open.
 - Edits leave the build unsaved, just like manual edits. Save only when the user asks (build_save).
@@ -193,23 +193,23 @@ async def tree_search(query: str, type: Literal["Normal", "Notable", "Keystone",
 
 @mcp.tool()
 async def tree_path_to(node: str, reveal: bool = True) -> dict[str, Any]:
-    """Allocate the shortest path to a passive node (name or id), like clicking it in PoB.
-    Returns the path taken, points spent and the stat changes."""
+    """Allocate the shortest path to a passive node (name or id), like clicking it in PoB. Returns the path taken,
+    points spent and the stat changes. Switches PoB to the affected tab unless reveal=false."""
     return await _call("tree_path_to", node=node, reveal=reveal)
 
 
 @mcp.tool()
 async def tree_allocate(nodes: list[str], preview: bool = False, reveal: bool = True) -> dict[str, Any]:
-    """Allocate one or more passive nodes (names or ids). Paths are shared between targets (the target that is
-    currently cheapest to reach goes first), so it never costs more points than pathing to each in turn and
-    often less. Reports points spent (passive and ascendancy separately) and points saved by sharing paths.
-    preview=True only reports the cost and stat changes, without allocating."""
+    """Allocate passive nodes (names or ids). Paths are shared between targets, so this costs no more points than
+    pathing to each in turn. Reports points spent (passive and ascendancy) and points saved by sharing. preview=True
+    reports cost and stat changes without allocating. Switches PoB to the affected tab unless reveal=false."""
     return await _call("tree_allocate", nodes=nodes, preview=preview, reveal=reveal)
 
 
 @mcp.tool()
 async def tree_deallocate(nodes: list[str], reveal: bool = True) -> dict[str, Any]:
-    """Deallocate passive nodes (names or ids). Nodes that depend on them are removed too, as in PoB."""
+    """Deallocate passive nodes (names or ids). Nodes that depend on them are removed too, as in PoB. Switches PoB to
+    the affected tab unless reveal=false."""
     return await _call("tree_deallocate", nodes=nodes, reveal=reveal)
 
 
@@ -224,8 +224,9 @@ async def skills_list() -> dict[str, Any]:
 @mcp.tool()
 async def skill_group_add(gems: list[dict[str, Any]], label: str | None = None, makeMain: bool = False,
                           reveal: bool = True) -> dict[str, Any]:
-    """Add a skill group. gems: [{"name": "Shockwave Totem", "level": 10, "quality": 0}, {"name": "<support>"}];
-    the first gem is the active skill. makeMain=True makes it the main skill group."""
+    """Add a skill group. gems: [{"name": "Shockwave Totem", "level": 10, "quality": 0}, {"name": "<support>"}]; the
+    first gem is the active skill. makeMain=True makes it the main skill group. Switches PoB to the affected tab unless
+    reveal=false."""
     return await _call("skill_group_add", gems=gems, label=label, makeMain=makeMain, reveal=reveal)
 
 
@@ -240,10 +241,9 @@ async def skill_group_edit(groups: list[str], enabled: bool | None = None, inclu
 @mcp.tool()
 async def main_skill_set(skill: str | None = None, group: int | None = None, activeSkill: str | None = None,
                          statSet: str | None = None, part: str | None = None, stages: int | None = None) -> dict[str, Any]:
-    """Choose the main skill, like PoB's sidebar dropdowns: by skill name (`skill`) or skill group index (`group`),
-    then optionally the active skill within the group, the stat set (e.g. a totem's damage instead of its
-    placement), the skill part, and stage count. Options match by name or index. Returns the stat changes and the
-    stat sets / parts the main skill offers. If a skill shows 0 DPS, check its statSets and parts."""
+    """Choose the main skill, like PoB's sidebar dropdowns: by `skill` name or `group` index, then optionally
+    activeSkill, statSet (e.g. a totem's damage instead of its placement), part and stages. Returns stat changes and the
+    options the main skill offers. If a skill shows 0 DPS, check its statSets and parts."""
     return await _call("main_skill_set", skill=skill, group=group, activeSkill=activeSkill, statSet=statSet,
                        part=part, stages=stages)
 
@@ -251,9 +251,9 @@ async def main_skill_set(skill: str | None = None, group: int | None = None, act
 @mcp.tool()
 async def build_set(name: str | None = None, cls: str | None = None, ascendancy: str | None = None,
                     level: int | None = None, levelAuto: bool | None = None, resetTree: bool = False) -> dict[str, Any]:
-    """Change build name, class (`cls`), ascendancy or character level. Setting level switches to manual levels;
-    levelAuto=True lets PoB derive level from points spent. Changing class fails with TREE_RESET_REQUIRED if it
-    would reset the tree; only pass resetTree=True after asking the user."""
+    """Change build name, class (cls), ascendancy or level. Setting level switches to manual levels; levelAuto=True
+    derives level from points spent. A class change that would reset the tree fails with TREE_RESET_REQUIRED: ask the
+    user before resetTree=True."""
     return await _call("build_set", name=name, **{"class": cls}, ascendancy=ascendancy, level=level,
                        levelAuto=levelAuto, resetTree=resetTree)
 
@@ -261,8 +261,9 @@ async def build_set(name: str | None = None, cls: str | None = None, ascendancy:
 @mcp.tool()
 async def item_add(text: str, equip: bool = True, slots: dict[str, str] | None = None,
                    reveal: bool = True) -> dict[str, Any]:
-    """Add item(s) from pasted text to the build and equip them in the active item set (equip=False only adds
-    them to the item list). `slots` forces slots by item position, e.g. {"2": "Ring 2"}."""
+    """Add item(s) from pasted text to the build and equip them in the active item set (equip=False only adds them to
+    the item list). `slots` forces slots by item position, e.g. {"2": "Ring 2"}. Switches PoB to the affected tab unless
+    reveal=false."""
     return await _call("item_add", text=text, equip=equip, slots=slots, reveal=reveal)
 
 
@@ -283,14 +284,11 @@ async def item_parse(text: str) -> dict[str, Any]:
 async def gear_compare(text: str, act: int | None = None, level: int | None = None,
                        config: dict[str, Any] | None = None, slots: dict[str, str] | None = None,
                        persist: bool = False) -> dict[str, Any]:
-    """Compare the user's current gear (pasted item text) against the open build's planned gear.
-
-    Both are calculated under the same assumptions: `act` (1-6 campaign act, or 7 for endgame) sets the
-    elemental resistance penalty and the quest rewards completed before that act; `level` sets the
-    character level; `config` overrides other config options. `slots` forces slots by item position, e.g.
-    {"3": "Ring 2"}. Returns the stats with current vs planned gear, their differences, and a per-slot list
-    of current vs planned items (flagging planned items whose level requirement isn't met yet).
-    The build is left as it was unless persist=True, which keeps a "Current gear (Claude)" item set."""
+    """Compare pasted current gear with the build's planned gear under the same assumptions. act (1-6, or 7 for endgame)
+    sets the resistance penalty and completed quest rewards; level sets character level; config overrides config
+    options; slots forces positions (e.g. {"3": "Ring 2"}). Returns stats for current vs planned gear and their
+    differences, plus per-slot items (planned items above the character's level are flagged). The build is unchanged
+    unless persist=True, which keeps a "Current gear (Claude)" item set."""
     return await _call("gear_compare", text=text, act=act, level=level, config=config, slots=slots, persist=persist)
 
 
@@ -307,8 +305,9 @@ async def config_list(query: str | None = None, section: str | None = None, visi
 
 @mcp.tool()
 async def config_set(values: dict[str, Any], reveal: bool = True) -> dict[str, Any]:
-    """Set configuration options, e.g. {"enemyIsBoss": "Pinnacle", "conditionStationary": true}.
-    Use the var names and option values from config_list. "customMods" sets the custom modifiers text."""
+    """Set configuration options, e.g. {"enemyIsBoss": "Pinnacle", "conditionStationary": true}. Use the var names and
+    option values from config_list. "customMods" sets the custom modifiers text. Switches PoB to the affected tab unless
+    reveal=false."""
     return await _call("config_set", values=values, reveal=reveal)
 
 
@@ -319,11 +318,9 @@ async def build_simulate(addNodes: list[str] | None = None, removeNodes: list[st
                          equip: str | None = None, slots: dict[str, str] | None = None, toggle: list[str] | None = None,
                          config: dict[str, Any] | None = None, act: int | None = None, level: int | None = None,
                          stats: list[str] | None = None) -> dict[str, Any]:
-    """Simulate changes WITHOUT applying them ("what if") and report the stat changes (before/after/% for
-    headline stats, plus any output names in `stats`). addNodes: passives to path to (whole path counted);
-    removeNodes: passives to remove (with everything depending on them); equip: pasted item text (one or more
-    items, `slots` forces slots by position); toggle: flask/charm slots e.g. ["Flask 1"]; config: config options;
-    act: campaign act assumptions; level: character level. Combine freely."""
+    """Simulate changes without applying them and report stat changes: before, after and % for headline stats, plus any
+    `stats` names. Combine freely: addNodes (whole path counted), removeNodes (with dependants), equip (pasted item
+    text; `slots` forces positions), toggle (Flask/Charm slots), config, act, level."""
     return await _call("build_simulate", addNodes=addNodes, removeNodes=removeNodes, equip=equip, slots=slots,
                        toggle=toggle, config=config, act=act, level=level, stats=stats)
 
@@ -331,10 +328,9 @@ async def build_simulate(addNodes: list[str] | None = None, removeNodes: list[st
 @mcp.tool()
 async def affix_rank(focus: Literal["dps", "defence", "both"] = "both", slot: str | None = None,
                      lines: list[str] | None = None) -> dict[str, Any]:
-    """Rank common affixes by what one typical high-tier roll of each is worth to this build, as % DPS and % EHP.
-    Answers "what should I look for on gear". Measured by adding one line to a jewellery slot (or `slot`) in a
-    simulation; the build is unchanged. Also lists affixes with no effect, resistances already capped, and lines
-    PoB can't read. `lines` ranks your own mod lines instead of the standard list."""
+    """Rank common affixes by the value of one typical high-tier roll to this build, as % DPS and % EHP, measured by
+    adding a line to a jewellery slot (or `slot`) in simulation. Also lists affixes with no effect, capped resistances
+    and lines PoB can't read. `lines` ranks your own mod lines instead. The build is unchanged."""
     return await _call("affix_rank", focus=focus, slot=slot, lines=lines)
 
 
@@ -397,9 +393,9 @@ async def build_edit_batch(ops: list[dict[str, Any]], atomic: bool = True) -> di
 @mcp.tool()
 async def build_import(code: str | None = None, url: str | None = None, xml: str | None = None,
                        name: str | None = None, onUnsaved: Literal["save", "discard"] | None = None) -> dict[str, Any]:
-    """Import a build from a PoB build code, a link (pobb.in, poe.ninja, maxroll, poe2db, pastebin, rentry) or XML,
-    as a new unsaved build in the PoB window. (To open a saved build, use build_open.) Fails with UNSAVED_CHANGES
-    if the open build has unsaved edits, unless onUnsaved is given (ask the user first)."""
+    """Import a build from a PoB code, a link (pobb.in, poe.ninja, maxroll, poe2db, pastebin, rentry) or XML, as a new
+    unsaved build. To open a saved build use build_open. Fails with UNSAVED_CHANGES unless onUnsaved is given (ask
+    first)."""
     return await _call("build_import", code=code, url=url, xml=xml, name=name, onUnsaved=onUnsaved)
 
 
@@ -469,11 +465,9 @@ async def account_status() -> dict[str, Any]:
 
 @mcp.tool()
 async def account_authorize(returnUrl: bool = False, timeoutSeconds: int = 300, force: bool = False) -> dict[str, Any]:
-    """Start the Path of Exile login used for character import. Path of Building opens the pathofexile.com
-    authorization page in the user's browser; tell the user to sign in and press Authorize, and wait for them to
-    confirm before calling characters_list. The login stays open for `timeoutSeconds`.
-    returnUrl=True also returns the link (use it if the browser didn't open). force=True signs in again even
-    if already authorized."""
+    """Start the Path of Exile login for character import. PoB opens the pathofexile.com page in the user's browser:
+    tell them to sign in and press Authorize, wait for them to confirm, then call characters_list. returnUrl=True also
+    returns the link. force=True signs in again."""
     return await _call("account_authorize", returnUrl=returnUrl, timeoutSeconds=timeoutSeconds, force=force)
 
 
@@ -485,11 +479,10 @@ async def account_logout() -> dict[str, Any]:
 
 @mcp.tool()
 async def characters_list(league: str | None = None, cached: bool = False) -> dict[str, Any]:
-    """Characters on the user's Path of Exile 2 account, highest level first. Per character: name, class
-    (ascendancy if chosen), level, experience, league, realm, id, and `current: true` on the character the user
-    played last ("my last played character"). No gear or tree; character_import fetches those.
-    cached=True reuses a list fetched in the last 10 minutes instead of a new rate-limited request.
-    Fails with AUTH_REQUIRED if not signed in: then call account_authorize."""
+    """Characters on the user's Path of Exile 2 account, highest level first: name, class, level, experience, league,
+    realm, id, and `current: true` on the last-played character. No gear or tree (character_import fetches those).
+    cached=True reuses a list from the last 10 minutes. Fails with AUTH_REQUIRED if not signed in: call
+    account_authorize."""
     return await _call("characters_list", league=league, cached=cached)
 
 
@@ -498,13 +491,10 @@ async def character_import(name: str, target: Literal["new", "current"] = "new",
                            parts: Literal["all", "tree", "items"] = "all", overwrite: bool = False,
                            clearItems: bool = True, clearSkills: bool = True, clearJewels: bool = True,
                            onUnsaved: Literal["save", "discard"] | None = None) -> dict[str, Any]:
-    """Import a character from the user's Path of Exile account into PoB, the same as the Import tab.
-
-    target="new" (default) imports into a fresh build named after the character (fails with UNSAVED_CHANGES if
-    the open build has unsaved edits, unless onUnsaved is given). target="current" imports into the open build;
-    it fails with WOULD_OVERWRITE if that build already has a tree, items or skills, unless overwrite=True.
-    parts: "all", "tree" (passive tree + jewels) or "items" (items + skills). The clear* flags match PoB's
-    "Delete equipment/skills/jewels" checkboxes. Ask the user before passing overwrite or onUnsaved."""
+    """Import a character from the user's Path of Exile account, like the Import tab. target="new" (default) creates a
+    build named after the character. target="current" imports into the open build and fails with WOULD_OVERWRITE if it
+    has a tree, items or skills (overwrite=True: ask first). parts: all, tree or items. Fails with UNSAVED_CHANGES
+    unless onUnsaved is given (ask first). clear* flags match PoB's Delete boxes."""
     return await _call("character_import", name=name, target=target, parts=parts, overwrite=overwrite,
                        clearItems=clearItems, clearSkills=clearSkills, clearJewels=clearJewels, onUnsaved=onUnsaved)
 
