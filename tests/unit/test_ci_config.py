@@ -16,4 +16,4 @@ def test_uv_lock_pins_mcp_2_3():
 
 
 def test_dev_extra_declares_pytest():
-    assert 'dev = ["pytest>=8"]' in (ROOT / "host" / "pyproject.toml").read_text()
+    assert 'dev = ["pytest>=8", "jsonschema>=4"]' in (ROOT / "host" / "pyproject.toml").read_text()
