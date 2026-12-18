@@ -207,7 +207,7 @@ async def ui_focus(tab: Literal["tree", "skills", "items", "calcs", "config", "n
 async def stats_get(names: list[str] | None = None, actor: Literal["player", "minion"] = "player") -> dict[str, Any]:
     """Raw calculated values by output name (e.g. ["Life", "FireResist", "TotalDPS", "MainHand"]).
     Without names, returns the sidebar plus headline stats. Use stats_search to discover names."""
-    return await _call("stats_get", names=names, actor=actor)
+    return await _call("stats_get", _timeout=310, names=names, actor=actor)
 
 
 @_tool
