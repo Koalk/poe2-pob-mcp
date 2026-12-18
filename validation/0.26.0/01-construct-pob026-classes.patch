@@ -1,0 +1,70 @@
+--- a/bridge/PoBMCP/Bridge.lua
++++ b/bridge/PoBMCP/Bridge.lua
+@@ -79,6 +79,16 @@
+ local FailMeta = {}
+ function M.Fail(code, message)
+ 	error(setmetatable({ code = code, message = message }, FailMeta), 0)
++end
++
++-- PoB 0.26 builds objects as new("X"):X(...); 0.23.x takes new("X", ...)
++function M.construct(className, ...)
++	local class = common.classes[className]
++	if class and class[className] then
++		local obj = new(className)
++		return obj[className](obj, ...)
++	end
++	return new(className, ...)
+ end
+ 
+ local function errorResponse(id, err, traceback)
+--- a/bridge/PoBMCP/Api.lua
++++ b/bridge/PoBMCP/Api.lua
+@@ -1112,7 +1112,7 @@
+ local function parseItems(text)
+ 	local items, errors = {}, {}
+ 	for index, raw in ipairs(splitItems(text or "")) do
+-		local ok, item = pcall(new, "Item", raw)
++		local ok, item = pcall(bridge.construct, "Item", raw)
+ 		if ok and item and item.base then
+ 			t_insert(items, item)
+ 		else
+--- a/bridge/PoBMCP/Account.lua
++++ b/bridge/PoBMCP/Account.lua
+@@ -28,7 +28,7 @@
+ local function poeApi()
+ 	local main = launch.main
+ 	if not main.api then
+-		main.api = new("PoEAPI", main.lastToken, main.lastRefreshToken, main.tokenExpiry)
++		main.api = bridge.construct("PoEAPI", main.lastToken, main.lastRefreshToken, main.tokenExpiry)
+ 	end
+ 	return main.api
+ end
+--- a/bridge/PoBMCP/Analysis.lua
++++ b/bridge/PoBMCP/Analysis.lua
+@@ -325,7 +325,7 @@
+ 		slotName = slotName or "Amulet"
+ 	end
+ 	local raw = baseItem and baseItem:BuildRaw() or "Rarity: RARE\nProbe Carrier\nCrimson Amulet"
+-	local carrier = new("Item", raw)
++	local carrier = bridge.construct("Item", raw)
+ 	if not carrier.base then Fail("INTERNAL", "could not rebuild the item in " .. slotName) end
+ 	local baseUnsupported = #(h.unsupportedLines(carrier) or {})
+ 
+@@ -356,7 +356,7 @@
+ 		while idx <= #probes and GetTime() - started < FRAME_BUDGET_MS do
+ 			local p = probes[idx]
+ 			idx = idx + 1
+-			local item = new("Item", raw .. "\n" .. p.line)
++			local item = bridge.construct("Item", raw .. "\n" .. p.line)
+ 			if not item.base or #(h.unsupportedLines(item) or {}) > baseUnsupported then
+ 				t_insert(results.unrecognised, p.label)
+ 			else
+@@ -960,7 +960,7 @@
+ 			local key = node.modKey or ""
+ 			local cached = byModKey[key]
+ 			if not cached then
+-				local copy = new("Item", raw)
++				local copy = bridge.construct("Item", raw)
+ 				while #copy.enchantModLines > 0 do table.remove(copy.enchantModLines, 1) end
+ 				t_insert(copy.enchantModLines, 1, { enchant = true, line = "Allocates " .. node.dn })
+ 				copy:BuildAndParseRaw()

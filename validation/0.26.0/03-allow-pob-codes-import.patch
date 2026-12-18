@@ -1,0 +1,11 @@
+--- a/bridge/PoBMCP/Analysis.lua
++++ b/bridge/PoBMCP/Analysis.lua
+@@ -837,7 +837,7 @@
+ 		-- "http://anything/?rentry.co/x"), which would let a link make PoB fetch an arbitrary URL.
+ 		local host = tostring(args.url):match("^https://([%w%.%-]+)/")
+ 		local ALLOWED_HOSTS = { ["pobb.in"] = true, ["maxroll.gg"] = true, ["poe.ninja"] = true, ["poe2.ninja"] = true,
+-			["poe2db.tw"] = true, ["pastebin.com"] = true, ["pastebinp.com"] = true, ["rentry.co"] = true }
++			["poe2db.tw"] = true, ["pastebin.com"] = true, ["pastebinp.com"] = true, ["rentry.co"] = true, ["pob.codes"] = true }
+ 		if not host or not ALLOWED_HOSTS[host:lower()] then
+ 			Fail("BAD_ARGS", "links must be https:// on pobb.in, poe.ninja, maxroll.gg, poe2db.tw, pastebin.com or rentry.co")
+ 		end

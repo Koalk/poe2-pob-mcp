@@ -1,0 +1,11 @@
+--- a/README.md
++++ b/README.md
+@@ -18,7 +18,7 @@
+ - **Bridge:** a small Lua add-on that runs inside the PoB GUI. It loads PoB's own `Launch.lua` unchanged and adds a localhost-only server. All calculations are PoB's own.
+ - **Host:** a Python MCP server that Claude starts. It forwards each tool call to the bridge.
+ 
+-Tested with Path of Building Community (PoE2) **0.23.1** on Windows 10.
++Targets Path of Building Community (PoE2) **0.26.0**; not yet validated against a live 0.26.0 (last tested with **0.23.1** on Windows 10).
+ 
+ ## Requirements
+ 
